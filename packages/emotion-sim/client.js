@@ -201,7 +201,7 @@ window.__ModuleLoader__.load({
 
       const shell = {
         margin: '8px auto 0',
-        maxWidth: 920,
+        maxWidth: 1100,
         font: '12px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif',
         color: 'var(--dsw-alias-text-2, #555)',
       }
@@ -227,15 +227,31 @@ window.__ModuleLoader__.load({
       const name = { width: 44, flex: 'none', opacity: 0.75 }
       const num = { width: 38, flex: 'none', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }
       const groupTitle = { fontSize: 11, opacity: 0.55, marginBottom: 4 }
-      const grid = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }
-      const dimsColumn = (title, dims) => h('div', { key: title }, [
+      const grid = { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }
+      const dimsColumn = (title, dims, data = state, extra = null) => h('div', { key: title }, [
         h('div', { key: 't', style: groupTitle }, title),
         ...dims.map((d) => h('div', { key: d.key, style: row }, [
           h('span', { key: 'l', style: name }, d.label),
-          bar(state[d.key], d.max, d.signed),
-          h('span', { key: 'v', style: num }, Number(state[d.key] || 0).toFixed(2)),
+          bar(data[d.key], d.max, d.signed),
+          h('span', { key: 'v', style: num }, Number(data[d.key] || 0).toFixed(2)),
         ])),
+        extra
+          ? h('div', { key: 'x', style: { marginTop: 3, opacity: 0.62, fontSize: 10, lineHeight: 1.4 } }, extra)
+          : null,
       ])
+      const targetLine = (data) => {
+        const items = [
+          data.fearTarget ? `害怕 ${data.fearTarget}` : null,
+          data.likeTarget ? `喜欢 ${data.likeTarget}` : null,
+          data.gratitudeTarget ? `感激 ${data.gratitudeTarget}` : null,
+          data.guiltTarget ? `愧疚 ${data.guiltTarget}` : null,
+          data.sympathyTarget ? `同情 ${data.sympathyTarget}` : null,
+          data.contemptTarget ? `轻蔑 ${data.contemptTarget}` : null,
+        ].filter(Boolean)
+        return items.length ? items.join(' · ') : '暂无对象'
+      }
+      const person = state.person || {}
+      const topic = state.topic || {}
       const btn = {
         padding: '2px 8px',
         borderRadius: 6,
@@ -262,10 +278,11 @@ window.__ModuleLoader__.load({
           ? h('div', { key: 'card', style: card }, [
             h('div', { key: 'grid', style: grid }, [
               dimsColumn('全局状态', GLOBAL_DIMS),
-              dimsColumn('按对象状态', OBJECT_DIMS),
+              dimsColumn('对人', OBJECT_DIMS, person, targetLine(person)),
+              dimsColumn('对话题', OBJECT_DIMS, topic, targetLine(topic)),
             ]),
             h('div', { key: 'objects', style: { marginTop: 6, opacity: 0.7, fontVariantNumeric: 'tabular-nums' } },
-              `害怕 ${state.fearTarget || '—'} ${Number(state.fear || 0).toFixed(2)} · 喜欢 ${state.likeTarget || '—'} ${Number(state.like || 0).toFixed(2)} · 感激 ${state.gratitudeTarget || '—'} ${Number(state.gratitude || 0).toFixed(2)} · 愧疚 ${state.guiltTarget || '—'} ${Number(state.guilt || 0).toFixed(2)}`),
+              `对人对象 ${person.count || 0} · 对话题对象 ${topic.count || 0} · 合计 ${state.objects || 0}`),
             h('div', { key: 'companion', style: { marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } }, [
               h('span', { key: 'l', style: { opacity: 0.7 } }, '同伴模式'),
               ...COMPANION_MODES.map((m) => h('button', {

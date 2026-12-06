@@ -1,6 +1,6 @@
 {
   "name": "dsh-emotion-sim",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "type": "module",
   "description": "DSH 情感模拟插件：Host 自动从用户消息/工具结果提取事件，事件 → 评价 → 状态 → 表现/动作；0–100 强度、全局与按对象状态、工作/闲聊模式、傲娇进度条、可调性格参数。",
   "exports": {
@@ -43,12 +43,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/user-yechen/dsh-plugins.git",
-    "directory": "packages/emotion-sim"
+    "url": "git+https://github.com/user-yechen/dsh-emotion-plugins.git"
   },
-  "homepage": "https://github.com/user-yechen/dsh-plugins/tree/main/packages/emotion-sim",
+  "homepage": "https://github.com/user-yechen/dsh-emotion-plugins",
   "bugs": {
-    "url": "https://github.com/user-yechen/dsh-plugins/issues"
+    "url": "https://github.com/user-yechen/dsh-emotion-plugins/issues"
   },
   "keywords": [
     "dsh",

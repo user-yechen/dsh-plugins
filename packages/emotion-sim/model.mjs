@@ -957,9 +957,14 @@ export function applyEvent(state, event = {}, now = Date.now()) {
 }
 
 export function maxObjectValue(state, field) {
+  return maxObjectValueForKinds(state, field)
+}
+
+export function maxObjectValueForKinds(state, field, kinds = null) {
   let best = 0
   let key = null
   for (const [objectKey, obj] of Object.entries(state.objects || {})) {
+    if (kinds && !kinds.includes(obj.kind)) continue
     const value = Math.abs(n(obj[field]))
     if (value > best) {
       best = value
@@ -970,12 +975,41 @@ export function maxObjectValue(state, field) {
 }
 
 export function topObject(state) {
+  return topObjectForKinds(state)
+}
+
+export function topObjectForKinds(state, kinds = null) {
   let best = null
   for (const obj of Object.values(state.objects || {})) {
+    if (kinds && !kinds.includes(obj.kind)) continue
     const score = Math.abs(n(obj.like)) + n(obj.fear) * 0.5 + n(obj.gratitude) * 0.3
     if (!best || score > best.score) best = { obj, score }
   }
   return best ? best.obj : null
+}
+
+function objectSummary(state, kinds) {
+  const top = topObjectForKinds(state, kinds)
+  const fear = maxObjectValueForKinds(state, 'fear', kinds)
+  const gratitude = maxObjectValueForKinds(state, 'gratitude', kinds)
+  const guilt = maxObjectValueForKinds(state, 'guilt', kinds)
+  const sympathy = maxObjectValueForKinds(state, 'sympathy', kinds)
+  const contempt = maxObjectValueForKinds(state, 'contempt', kinds)
+  return {
+    count: Object.values(state.objects || {}).filter((obj) => kinds.includes(obj.kind)).length,
+    like: round2(top ? top.like : 0),
+    likeTarget: top ? top.key : null,
+    fear: round2(fear.value),
+    fearTarget: fear.key,
+    gratitude: round2(gratitude.value),
+    gratitudeTarget: gratitude.key,
+    guilt: round2(guilt.value),
+    guiltTarget: guilt.key,
+    sympathy: round2(sympathy.value),
+    sympathyTarget: sympathy.key,
+    contempt: round2(contempt.value),
+    contemptTarget: contempt.key,
+  }
 }
 
 export function expressionOf(state, targetKey = null) {
@@ -1038,6 +1072,8 @@ export function snapshot(state, now = Date.now()) {
   const guilt = maxObjectValue(state, 'guilt')
   const sympathy = maxObjectValue(state, 'sympathy')
   const contempt = maxObjectValue(state, 'contempt')
+  const person = objectSummary(state, ['person'])
+  const topic = objectSummary(state, ['object', 'topic'])
   return {
     mood: round2(state.mood),
     self: round2(state.self),
@@ -1064,6 +1100,8 @@ export function snapshot(state, now = Date.now()) {
     contemptTarget: contempt.key,
     like: round2(top ? top.like : 0),
     likeTarget: top ? top.key : null,
+    person,
+    topic,
     objects: Object.keys(state.objects).length,
     objectAmbiguity: state.objectAmbiguity,
     seenCount: Object.values(state.objects).reduce((sum, obj) => sum + (Math.floor(n(obj.seen)) || 0), 0),
@@ -1178,9 +1216,12 @@ export function renderContext(state, now = Date.now()) {
     `喜欢 ${s.like} · 感激 ${s.gratitude} · 愧疚 ${s.guilt || 0} · 自豪 ${Math.max(0, s.self)}`,
     `好奇 ${s.curiosity} · 无聊 ${s.boredom} · 充实 ${s.fulfillment} · 尴尬 ${s.embarrassment}`,
   ]
-  if (s.likeTarget) parts.push(`关系对象 ${s.likeTarget}：${s.like}`)
+  const relations = []
+  if (s.person?.likeTarget) relations.push(`对人 ${s.person.likeTarget}：喜欢 ${s.person.like} · 害怕 ${s.person.fear}`)
+  if (s.topic?.likeTarget) relations.push(`对话题 ${s.topic.likeTarget}：喜欢 ${s.topic.like} · 害怕 ${s.topic.fear}`)
   return [
     `【情感状态】${parts.join(' · ')}`,
+    ...(relations.length ? [`【关系】${relations.join(' · ')}`] : []),
     ...s.constraints.map((line) => `[约束] ${line}`),
     ...hints.map((line) => `[角色] ${line}`),
     `当前情感：${s.emotion} · 表现：${s.expression}`,

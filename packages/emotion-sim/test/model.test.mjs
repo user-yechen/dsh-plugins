@@ -364,6 +364,29 @@ test('傲娇进度：被夸积攒、被骂回退；满了下一轮触发，2 轮
   assert.ok(renderContext(hungry, now + 1000).includes('好想吃'))
 })
 
+test('按对象状态区分“对人”和“对话题”', () => {
+  const s = createState(now)
+  s.objects['甲'] = {
+    key: '甲', aliases: ['甲'], kind: 'person', like: 45, fear: 20,
+    gratitude: 10, guilt: 0, sympathy: 0, contempt: 0, seen: 0, lastSeen: now,
+  }
+  s.objects['题'] = {
+    key: '题', aliases: ['题'], kind: 'topic', like: -25, fear: 55,
+    gratitude: 0, guilt: 0, sympathy: 0, contempt: 0, seen: 0, lastSeen: now,
+  }
+  const snap = snapshot(s, now)
+  assert.equal(snap.person.likeTarget, '甲')
+  assert.equal(snap.person.like, 45)
+  assert.equal(snap.person.fear, 20)
+  assert.equal(snap.topic.likeTarget, '题')
+  assert.equal(snap.topic.like, -25)
+  assert.equal(snap.topic.fear, 55)
+
+  const context = renderContext(s, now)
+  assert.match(context, /对人 甲/)
+  assert.match(context, /对话题 题/)
+})
+
 test('迁移 v5：保留心情/自我与对象关系', () => {
   const s = migrate({
     v: 5,
