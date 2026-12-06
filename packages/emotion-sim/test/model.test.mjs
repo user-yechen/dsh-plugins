@@ -387,6 +387,26 @@ test('按对象状态区分“对人”和“对话题”', () => {
   assert.match(context, /对话题 题/)
 })
 
+test('对象类型修正：用户归为 person，工具名归为 object，真人不会被降级', () => {
+  const s = createState(now)
+  s.objects['用户'] = {
+    key: '用户', aliases: ['用户'], kind: 'object', like: 7, fear: 0,
+    gratitude: 20, guilt: 0, sympathy: 0, contempt: 0, seen: 0, lastSeen: now,
+  }
+  s.objects['pwsh'] = {
+    key: 'pwsh', aliases: ['pwsh'], kind: 'person', like: -2, fear: 0,
+    gratitude: 0, guilt: 0, sympathy: 0, contempt: 0, seen: 0, lastSeen: now,
+  }
+  const fixed = migrate(JSON.parse(JSON.stringify(s)))
+  assert.equal(obj(fixed, '用户').kind, 'person')
+  assert.equal(obj(fixed, 'pwsh').kind, 'object')
+
+  const live = createState(now)
+  applyEvent(live, { kind: 'praise', target: '甲', targetType: 'person', intensity: 30, sincerity: 'sincere' }, now)
+  applyEvent(live, { kind: 'novel', target: '甲', targetType: 'object' }, now)
+  assert.equal(obj(live, '甲').kind, 'person')
+})
+
 test('迁移 v5：保留心情/自我与对象关系', () => {
   const s = migrate({
     v: 5,

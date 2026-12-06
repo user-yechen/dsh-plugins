@@ -135,6 +135,16 @@ export function createState(now = Date.now()) {
   }
 }
 
+const TOOL_NAME_RE = /^(pwsh|powershell|bash|cmd|node|python|npm|pnpm|git|edit|write|read|glob|grep|plugin_manager|memory_record|tool|shell|terminal|exec|command)$/i
+
+/** 工具/命令名不是“人”；“用户”不是普通对象。 */
+function normalizeKind(name, kind) {
+  const value = String(name || '')
+  if (value === '用户') return 'person'
+  if (TOOL_NAME_RE.test(value)) return 'object'
+  return ['person', 'object', 'topic', 'self'].includes(kind) ? kind : 'topic'
+}
+
 function ensureObject(state, raw, kind = 'topic') {
   const name = keyOf(raw)
   const matches = []
@@ -151,7 +161,11 @@ function ensureObject(state, raw, kind = 'topic') {
   if (matches.length === 1) {
     const obj = matches[0]
     if (!obj.aliases.includes(name)) obj.aliases.push(name)
-    if (kind && ['person', 'object', 'topic', 'self'].includes(kind)) obj.kind = kind
+    const resolved = normalizeKind(name, kind)
+    // 真正的人不因一次 object/topic 事件被降级；工具名则强制回 object。
+    if (!(obj.kind === 'person' && resolved !== 'person' && !TOOL_NAME_RE.test(name))) {
+      obj.kind = resolved
+    }
     state.objectAmbiguity = null
     obj.lastSeen = Date.now()
     return obj
@@ -161,7 +175,7 @@ function ensureObject(state, raw, kind = 'topic') {
   state.objects[key] = {
     key,
     aliases: [name],
-    kind: ['person', 'object', 'topic', 'self'].includes(kind) ? kind : 'topic',
+    kind: normalizeKind(name, kind),
     like: 0,
     fear: 0,
     gratitude: 0,
@@ -212,6 +226,7 @@ function normalize(raw) {
         seen: Math.max(0, Math.floor(n(obj?.seen))),
         lastSeen: n(obj?.lastSeen, 0),
       }
+      state.objects[key].kind = normalizeKind(key, state.objects[key].kind)
     }
     state.griefs = state.griefs && typeof state.griefs === 'object' ? state.griefs : {}
     if (!Array.isArray(state.pendingSarcasms)) {
