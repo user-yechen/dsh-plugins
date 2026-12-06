@@ -250,8 +250,8 @@ window.__ModuleLoader__.load({
         ].filter(Boolean)
         return items.length ? items.join(' · ') : '暂无对象'
       }
-      const person = state.person || {}
-      const topic = state.topic || {}
+      const person = (state && state.person) || {}
+      const topic = (state && state.topic) || {}
       const btn = {
         padding: '2px 8px',
         borderRadius: 6,
